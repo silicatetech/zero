@@ -39,13 +39,15 @@ Zero's native model format is [SilicatePack `.smodel`](docs/SILICATEPACK.md). Th
 
 The [286 MiB experiment](docs/devlog/2026-12-15-qwen3.md) uses a separate development build with paged model storage. You can [check its numbers](docs/devlog/2026-12-15-qwen3.md#check-the-numbers) with Python alone.
 
+Run these commands from the repository root. They select the compiler tested in [CI](.github/workflows/ci.yml) for this shell and leave the machine's default Rust toolchain unchanged.
+
 ### x86_64
 
 The default v0.1.0 `make kernel` build fails on missing feature-gated x86 modules, which also affects `make image` and `make run`. To compile the x86 server profile used in CI, run the following from the repository root. This checks compilation only. The profile includes server-specific network settings.
 
 ```bash
-rustup toolchain install nightly --component rust-src --component llvm-tools-preview
-rustup target add x86_64-unknown-none --toolchain nightly
+export RUSTUP_TOOLCHAIN=nightly-2026-04-21
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src,llvm-tools-preview --target x86_64-unknown-none
 make kernel-cherry
 ```
 
@@ -54,9 +56,9 @@ make kernel-cherry
 Install QEMU first (`brew install qemu` on macOS). Check the tensor types in your package. The v0.1.0 ARM NEON path cannot handle the F16 projections in the Qwen3-1.7B Q4_K_M variant we tested. See the [compatibility check](docs/devlog/2026-12-15-qwen3.md#release-compatibility).
 
 ```bash
-rustup toolchain install nightly --component rust-src --component llvm-tools-preview
-rustup target add aarch64-unknown-none --toolchain nightly
-cargo install cargo-binutils --locked
+export RUSTUP_TOOLCHAIN=nightly-2026-04-21
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src,llvm-tools-preview --target aarch64-unknown-none
+cargo install cargo-binutils --version 0.4.0 --locked
 make build-aarch64
 # Choose one and replace the example path with your native package
 make run-aarch64 MODEL_PATH=/path/to/model.smodel      # Apple HVF

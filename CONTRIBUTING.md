@@ -13,8 +13,10 @@ Zero is dual-licensed:
 
 To support this model, **every contributor must sign the project's
 [Contributor License Agreement](CLA.md)** before their first pull request can
-be merged. The CLA bot will comment on your PR with a one-time signing link;
-once you sign, the check turns green automatically. You retain full ownership
+be merged. If the `license/cla` check reports a missing signature, follow
+[the signing instructions](CLA.md#how-to-sign) on your own open PR.
+The [CLA workflow](.github/CLA-BOT.md) records the signature and checks it
+against the ledger on the default branch. You retain full ownership
 of your contribution — the CLA only grants the Maintainer the right to
 relicense it under both the AGPL and the commercial license.
 
@@ -31,11 +33,21 @@ above.
 
 ## Build & test gates
 
-A change must pass the following before it can be merged. Please run them
-locally first:
+Run the following checks before submitting a change. To match CI, use the
+toolchain from [ci.yml](.github/workflows/ci.yml) in your current shell.
+This leaves the machine's default toolchain unchanged.
 
 ```bash
-# 1. Host-side Rust workspace — builds and tests
+export RUSTUP_TOOLCHAIN=nightly-2026-04-21
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal \
+  --component rustfmt,clippy,rust-src,llvm-tools-preview \
+  --target x86_64-unknown-none,aarch64-unknown-none
+# Install rust-objcopy if needed for the ARM build
+command -v rust-objcopy || cargo install cargo-binutils --version 0.4.0 --locked
+
+# 1. Host-side Rust workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
 cargo build --workspace
 cargo test --workspace
 
@@ -43,7 +55,7 @@ cargo test --workspace
 python3 tools/test_silicatepack.py
 
 # 3. Both bare-metal kernel builds must compile
-make kernel           # x86_64-unknown-none
+make kernel-cherry    # x86_64-unknown-none, server profile used in CI
 make build-aarch64    # aarch64-unknown-none
 ```
 
