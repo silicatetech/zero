@@ -12,12 +12,9 @@ name: CI
 #   * build-x86     — kernel-cherry build for x86_64-unknown-none
 #   * build-aarch64 — kernel build for aarch64-unknown-none
 #
-# Toolchain: the nightly channel + components are pinned in the repo's
-# `rust-toolchain.toml` (and `kernel/rust-toolchain.toml`). rustup installs
-# that toolchain automatically on the first cargo/make invocation; each job
-# adds the extra targets/components it needs (clippy, rustfmt, the bare-metal
-# targets). The kernel builds use build-std — that is configured in
-# `kernel/.cargo/config.toml`, so a plain `make` invocation is enough here.
+# Pin only the CI toolchain. The floating nightly in the checkout may
+# acquire new clippy lints or incompatible unstable compiler APIs.
+# Keep the job names identical to the required checks on main.
 #
 # ---------------------------------------------------------------------------
 # Required status checks / CLA enforcement (repo-settings, one-time setup)
@@ -32,7 +29,7 @@ name: CI
 #   * format
 #   * build-x86
 #   * build-aarch64
-# The CLA bot (cla-check.yml) is a separate workflow and stays as-is; this CI
+# The CLA check (cla-check.yml) runs separately. This CI
 # workflow does not duplicate or replace it. The `license/cla` check must be
 # listed above so that a PR from an author who has not signed the CLA cannot
 # be merged.
@@ -57,33 +54,34 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: nightly-2026-04-21
 
 jobs:
   # ---------------------------------------------------------------------------
   # Host workspace: format / lint / test. The kernel and boot crates are
   # excluded from the root workspace (they target *-unknown-none), so these
-  # jobs operate on crates/* only and run on the stable host target.
+  # jobs operate on crates/* only and run on the host target.
   # ---------------------------------------------------------------------------
   format:
-    name: format (cargo fmt --check)
+    name: format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Add rustfmt component
-        run: rustup component add rustfmt
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
 
       - name: Check formatting
         run: cargo fmt --all --check
 
   lint:
-    name: lint (cargo clippy -D warnings)
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Add clippy component
-        run: rustup component add clippy
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy
 
       - uses: actions/cache@v5
         with:
@@ -93,18 +91,20 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-host-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-host-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-host-
+            ${{ runner.os }}-cargo-host-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Clippy (warnings as errors)
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   test:
-    name: test (cargo test --workspace)
+    name: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Install host toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
 
       - uses: actions/cache@v5
         with:
@@ -114,9 +114,9 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-host-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-host-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-host-
+            ${{ runner.os }}-cargo-host-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Run workspace tests
         run: cargo test --workspace
@@ -128,15 +128,15 @@ jobs:
   # targets work unchanged in CI.
   # ---------------------------------------------------------------------------
   build-x86:
-    name: build-x86 (kernel-cherry / x86_64-unknown-none)
+    name: build-x86
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Add rust-src + x86_64 bare-metal target
-        run: |
-          rustup component add rust-src llvm-tools-preview
-          rustup target add x86_64-unknown-none
+        run: >-
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          --component rust-src,llvm-tools-preview --target x86_64-unknown-none
 
       - uses: actions/cache@v5
         with:
@@ -146,26 +146,26 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             kernel/target/
-          key: ${{ runner.os }}-cargo-kernel-x86-${{ hashFiles('kernel/Cargo.lock', 'Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-kernel-x86-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('kernel/Cargo.lock', 'Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-kernel-x86-
+            ${{ runner.os }}-cargo-kernel-x86-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Build kernel (cherry profile)
         run: make kernel-cherry
 
   build-aarch64:
-    name: build-aarch64 (aarch64-unknown-none)
+    name: build-aarch64
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Add rust-src + aarch64 bare-metal target
-        run: |
-          rustup component add rust-src llvm-tools-preview
-          rustup target add aarch64-unknown-none
+        run: >-
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          --component rust-src,llvm-tools-preview --target aarch64-unknown-none
 
       - name: Install cargo-binutils (provides rust-objcopy)
-        run: cargo install cargo-binutils --locked
+        run: cargo install cargo-binutils --version 0.4.0 --locked
 
       - uses: actions/cache@v5
         with:
@@ -175,9 +175,9 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             kernel/target/
-          key: ${{ runner.os }}-cargo-kernel-aarch64-${{ hashFiles('kernel/Cargo.lock', 'Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-kernel-aarch64-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('kernel/Cargo.lock', 'Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-kernel-aarch64-
+            ${{ runner.os }}-cargo-kernel-aarch64-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Build kernel (aarch64) + objcopy to flat binary
         run: make build-aarch64
