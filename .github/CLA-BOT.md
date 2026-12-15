@@ -1,48 +1,36 @@
-# CLA Bot
+# CLA checks
 
-Self-contained Contributor License Agreement enforcement for this
-repository. **No external service** — only GitHub Actions.
+The [Contributor License Agreement](../CLA.md) and [signature ledger](cla-signatures.json)
+live on the default branch. The version in the ledger identifies the active agreement.
 
-## Files
+## On a pull request
 
-| File | Purpose |
-|------|---------|
-| [`../CLA.md`](../CLA.md) | The CLA text (Apache-style Individual CLA, adapted for Silicate AGPLv3 + commercial dual-licensing). |
-| [`workflows/cla-check.yml`](workflows/cla-check.yml) | The Action. Checks PRs, records signatures, publishes the `license/cla` status. |
-| [`cla-signatures.json`](cla-signatures.json) | The signature ledger. Updated automatically by the bot. |
+[CLA Check](workflows/cla-check.yml) runs as the required `license/cla` job. It has
+read-only access to repository contents and reads the default branch's ledger
+through the GitHub API. It does not check out the PR, use a signing token or
+accept a signature added in the proposed changes. Bot accounts remain exempt.
 
-## Flow
+When a signature is missing, the check displays instructions. After reading the
+agreement, the PR author can sign by posting this exact comment on their own open PR.
 
-1. A contributor opens a PR.
-2. The bot looks up the author in `cla-signatures.json`.
-   - **Signed** → publishes a passing `license/cla` commit status.
-   - **Not signed** → publishes a failing status and posts a one-time
-     comment with a link to `CLA.md` and signing instructions.
-3. The contributor signs by **commenting on the PR**:
-   > I have read the CLA and I agree
-4. The bot appends them to `cla-signatures.json` (committed to the
-   default branch), flips the `license/cla` status to passing, and
-   thanks them. Signing is once-per-contributor and covers all future
-   PRs.
+> I have read the CLA and I agree
 
-Bots (`*[bot]`) are exempt and never need to sign.
+## When someone signs
 
-## One-time setup: make it blocking
+[Record CLA signature](workflows/cla-sign.yml) runs on the default branch for
+new PR comments. It verifies the complete comment and the author's GitHub ID.
+Only the ledger update uses the existing `CLA_TOKEN` secret. That token must
+be authorized to update the ledger on the default branch. Neither workflow
+executes contributor code.
 
-The Action publishes a commit status named **`license/cla`** but cannot
-*enforce* it by itself. To block merges until the CLA is signed, add it
-as a required status check in branch protection:
+The bot records each user once per agreement version. It asks GitHub Actions
+to rerun the failed verification for that PR and head commit. Only the read-only
+job determines the check result. If no matching run is available, a maintainer
+can rerun **CLA Check** from Actions or the author can update the branch.
 
-**Settings → Branches → Branch protection rules → `main`**
-→ *Require status checks to pass before merging* → add **`license/cla`**.
+## Maintenance
 
-(In a terminal: this must be done in the GitHub web UI or via
-`gh api`; it is not part of the repo.)
-
-## Updating the CLA text
-
-Bump the `Version` line in `CLA.md` and the `cla_version` field in
-`cla-signatures.json`. Existing signatures keep the version they signed.
-If a new version requires re-signing, clear the `signatures` array (or
-filter by `cla_version`) — the check compares usernames only, so any
-contributor not present must sign again.
+Keep `license/cla` required alongside `test`, `lint`, `format`, `build-x86`
+and `build-aarch64`. Do not add a separate commit status with the same name.
+When the agreement requires new signatures, update the version in the agreement
+and the ledger together. Older entries remain in the history.

@@ -1,0 +1,87 @@
+name: Record CLA signature
+
+# GitHub reads issue_comment workflows from the default branch.
+# Never check out a contributor branch or run code from a PR here.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  sign:
+    if: >-
+      github.event.issue.pull_request != null &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.id == github.event.issue.user.id &&
+      github.event.comment.body == 'I have read the CLA and I agree'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      actions: write
+    steps:
+      - name: Verify the exact text and the pull request author
+        id: author
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { issue, comment } = context.payload;
+            if (comment.body !== 'I have read the CLA and I agree') return;
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: issue.number,
+            });
+            if (pr.state !== 'open' || pr.user.id !== comment.user.id) return;
+            core.setOutput('verified', 'true');
+            core.setOutput('head', pr.head.sha);
+
+      - name: Record the signature on the default branch
+        if: steps.author.outputs.verified == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          github-token: ${{ secrets.CLA_TOKEN }}
+          script: |
+            const { repository, issue, comment } = context.payload;
+            const path = '.github/cla-signatures.json';
+            const branch = repository.default_branch;
+            const { data: file } = await github.rest.repos.getContent({
+              ...context.repo, path, ref: branch,
+            });
+            const ledger = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+            if (!ledger.cla_version || !Array.isArray(ledger.signatures)) {
+              throw new Error('Invalid signature ledger. Refusing to overwrite it.');
+            }
+            const username = comment.user.login;
+            if (ledger.signatures.some(s => s.cla_version === ledger.cla_version &&
+                s.username.toLowerCase() === username.toLowerCase())) return;
+            ledger.signatures.push({
+              username, cla_version: ledger.cla_version, pull_request: issue.number,
+              comment_id: comment.id, signed_at: comment.created_at,
+            });
+            ledger.signatures.sort((a, b) => a.username.localeCompare(b.username));
+            // The SHA makes a concurrent change fail instead of losing a signature.
+            await github.rest.repos.createOrUpdateFileContents({
+              ...context.repo, branch, path, sha: file.sha,
+              content: Buffer.from(JSON.stringify(ledger, null, 2) + '\n').toString('base64'),
+              message: 'Record CLA signature from @' + username + ' (#' + issue.number + ')',
+            });
+
+      - name: Recheck the signature on the same pull request
+        if: steps.author.outputs.verified == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          HEAD_SHA: ${{ steps.author.outputs.head }}
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              ...context.repo, workflow_id: 'cla-check.yml', event: 'pull_request',
+              head_sha: process.env.HEAD_SHA, per_page: 100,
+            });
+            const run = data.workflow_runs.find(r =>
+              r.pull_requests.some(pr => pr.number === context.payload.issue.number));
+            if (run?.conclusion === 'failure') {
+              await github.rest.actions.reRunWorkflowFailedJobs({
+                ...context.repo, run_id: run.id,
+              });
+            } else if (run?.conclusion !== 'success') {
+              core.warning('If the CLA check is still pending, rerun it after the signature is recorded.');
+            }

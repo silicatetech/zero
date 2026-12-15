@@ -16,41 +16,53 @@
 
 ---
 
-**Zero** is a from-scratch operating system kernel written in Rust that runs LLM inference directly in Ring-0 on bare metal. No Linux, no containers, no Python, no CUDA. The model ships with the kernel. Boot, infer.
+**Zero** is a from-scratch operating system kernel written in Rust that runs LLM inference directly in Ring-0 on bare metal. The kernel can load a model at boot without a host OS or GPU.
 
 Built by [Silicate](https://silicate.tech).
+
+**[Zero development log](docs/devlog/README.md)** · 15 December 2026
+
+[Why did Qwen3-1.7B reach 19.90 tokens/s on one test and 8.58 on another?](docs/devlog/2026-12-15-qwen3.md)
+Six runs on an M4 in QEMU/HVF with 286 MiB of guest RAM and a paged SilicatePack model. Includes prompts, answers and measurements from an experimental build.
 
 ## Why
 
 Every LLM deployment today sits on a stack of abstractions: Linux kernel, drivers, container runtime, Python, PyTorch, CUDA. Each layer adds latency, attack surface, and operational overhead.
 
-Zero removes all of them. The kernel *is* the inference engine. A single bootable image contains the OS, the drivers, and the model weights. `dd` it to an NVMe, power on, inference starts.
+Zero runs inference in the kernel. You can bundle model weights with the kernel and drivers when building a boot image, or supply them separately to QEMU.
 
 **194.5 tok/s** on a single AMD EPYC 9354P (CPU-only, no GPU), **+27%** faster than llama.cpp on the same hardware.
 
 ## Quick Start
 
+Zero's native model format is [SilicatePack `.smodel`](docs/SILICATEPACK.md). The [v0.1.0 source release](https://github.com/silicatetech/zero/releases/tag/v0.1.0) contains no model weights. Its QEMU targets allocate **8 GiB** of guest RAM. Pass the path to a compatible native package with `MODEL_PATH`. Omitting it selects a legacy GGUF path in the Makefile.
+
+The [286 MiB experiment](docs/devlog/2026-12-15-qwen3.md) uses a separate development build with paged model storage. You can [check its numbers](docs/devlog/2026-12-15-qwen3.md#check-the-numbers) with Python alone.
+
+Run these commands from the repository root. They select the compiler tested in [CI](.github/workflows/ci.yml) for this shell and leave the machine's default Rust toolchain unchanged.
+
 ### x86_64
 
-```bash
-# one-time setup
-rustup toolchain install nightly --component rust-src --component llvm-tools-preview
-rustup target add x86_64-unknown-none --toolchain nightly
-brew install qemu          # macOS
-# apt install qemu-system  # Linux
+The default v0.1.0 `make kernel` build fails on missing feature-gated x86 modules, which also affects `make image` and `make run`. To compile the x86 server profile used in CI, run the following from the repository root. This checks compilation only. The profile includes server-specific network settings.
 
-# build and boot
-make image
-make run
+```bash
+export RUSTUP_TOOLCHAIN=nightly-2026-04-21
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src,llvm-tools-preview --target x86_64-unknown-none
+make kernel-cherry
 ```
 
 ### aarch64 (Apple Silicon / ARM)
 
+Install QEMU first (`brew install qemu` on macOS). Check the tensor types in your package. The v0.1.0 ARM NEON path cannot handle the F16 projections in the Qwen3-1.7B Q4_K_M variant we tested. See the [compatibility check](docs/devlog/2026-12-15-qwen3.md#release-compatibility).
+
 ```bash
-rustup target add aarch64-unknown-none --toolchain nightly
+export RUSTUP_TOOLCHAIN=nightly-2026-04-21
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src,llvm-tools-preview --target aarch64-unknown-none
+cargo install cargo-binutils --version 0.4.0 --locked
 make build-aarch64
-make run-aarch64        # Apple HVF
-make run-aarch64-tcg    # QEMU TCG (any host)
+# Choose one and replace the example path with your native package
+make run-aarch64 MODEL_PATH=/path/to/model.smodel      # Apple HVF
+make run-aarch64-tcg MODEL_PATH=/path/to/model.smodel  # QEMU TCG
 ```
 
 ### Tests
@@ -74,7 +86,7 @@ cargo test --workspace --release
 
 **Real-Time Speech and Translation.** Small models (0.6B to 3B) for ASR, live captioning, and simultaneous translation. Bare-metal eliminates the scheduling overhead that kills real-time audio pipelines.
 
-The kernel ships with the model. Clone, build, boot, infer. No Docker, no Python, no CUDA.
+Model weights are supplied at build or boot time. The kernel runs inference without Docker, Python or CUDA.
 
 ## Performance
 
@@ -213,6 +225,7 @@ See [`docs/net/network-stack.md`](docs/net/network-stack.md) and the [E810 drive
 
 | Document | Description |
 |---|---|
+| [Development log](docs/devlog/README.md) | Experiments, measured limits and ways to contribute |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | V3.4 architecture vision and full roadmap |
 | [`codebase-guide.md`](docs/codebase-guide.md) | New-contributor map |
 | [`PERFORMANCE.md`](docs/PERFORMANCE.md) | Inference performance baseline |
