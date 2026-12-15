@@ -1,0 +1,313 @@
+{
+  "date": "2026-12-15",
+  "model": "Qwen3-1.7B Q4_K_M",
+  "host": "Apple M4",
+  "guest": "Zero AArch64, QEMU/HVF",
+  "vcpus": 2,
+  "guest_mib": 286,
+  "kv_reserve_mib": 96,
+  "device": "read-only virtio-blk",
+  "silp_bytes": 1337758720,
+  "virtual_drive_mb_s": 7000,
+  "logical_weight_budget_mb_s": 17064,
+  "output_limit": 40,
+  "build": "prefill64_final",
+  "sha256": {
+    "source_gguf": "3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+    "kernel": "930dede4bfed38176c00ce680db3a40c5b0cd937ce2ae13d45559012a5ee37d7",
+    "silp": "186644fa2c55dd405216b4a44ac66aa430adbddef809b93087925811ec6bcad7",
+    "silm": "42d4bdebf1d1ac797c84aca60da272d52e073ab1c65ac0df07428c8e15c22645",
+    "proposal_table": "f0b0d15f46cdeab94339a96e66e2a7a90e6dce4c4231505ffa82366aea15cbd6",
+    "tokenizer": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "suites": {
+    "free": {
+      "prompts": [
+        {
+          "question": "Warum läuft eine kalte Brille in einer warmen Küche an? Antworte in zwei kurzen Sätzen.",
+          "output": "Weil die Brille aus glas oder Kunststoff besteht, das sich bei der Wärme dehnt und sich so verformt. Dies führt zu einer verstellbaren Position",
+          "stop": "limit",
+          "input_ids": [151644, 872, 198, 28684, 372, 30005, 89131, 9820, 35354, 665, 3240, 4517, 304, 17058, 8205, 268, 136112, 458, 30, 6755, 86, 16568, 304, 40462, 27265, 5679, 328, 14033, 5679, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [1654, 321, 2746, 3240, 4517, 9421, 2770, 300, 12385, 80331, 79956, 98421, 11, 6616, 9089, 13279, 2694, 467, 13977, 2660, 409, 71, 406, 2030, 9089, 773, 2739, 627, 83, 13, 23980, 50232, 3342, 6395, 17058, 2739, 41137, 65, 9151, 12380]
+        },
+        {
+          "question": "Erkläre in einem kurzen Satz, warum ein Fahrrad beim Bremsen langsamer wird.",
+          "output": "Weil die Reibung zwischen den Rädern und dem Boden die Geschwindigkeit des Fahrrads verringert.",
+          "stop": "eos",
+          "input_ids": [151644, 872, 198, 19462, 10561, 46686, 304, 17443, 27265, 5679, 13177, 89, 11, 4116, 372, 4368, 73507, 634, 329, 28789, 11427, 1011, 268, 63952, 15232, 14821, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [1654, 321, 2746, 1032, 579, 2185, 47226, 3371, 431, 30875, 932, 2030, 2429, 44602, 268, 2746, 35346, 19154, 50499, 939, 73507, 634, 7664, 348, 14443, 529, 13]
+        },
+        {
+          "question": "Wozu brauche ich bei einem Stromausfall eine Taschenlampe? Antworte in einem Satz.",
+          "output": "Um im Dunkeln zu bleiben und sich sicher zu bewegen.",
+          "stop": "eos",
+          "input_ids": [151644, 872, 198, 54, 9510, 84, 20112, 33827, 10638, 13279, 17443, 92603, 11855, 13464, 9820, 44687, 7522, 23771, 375, 30, 6755, 86, 16568, 304, 17443, 13177, 89, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [44667, 732, 68683, 17454, 6395, 90556, 2030, 9089, 54548, 6395, 26956, 19981, 13]
+        }
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "qemu_peak_rss_bytes": 610500608,
+          "cases": [
+            {
+              "decode_ticks": 113571721,
+              "hz": 24000000,
+              "first_token_ticks": 23541329,
+              "visible_decode_device_bytes": 33677743616,
+              "verification": {
+                "sweeps": 37,
+                "proposed": 6,
+                "accepted": 2
+              }
+            },
+            {
+              "decode_ticks": 66498777,
+              "hz": 24000000,
+              "first_token_ticks": 20675889,
+              "visible_decode_device_bytes": 20028855296,
+              "verification": {
+                "sweeps": 23,
+                "proposed": 6,
+                "accepted": 4
+              }
+            },
+            {
+              "decode_ticks": 35240332,
+              "hz": 24000000,
+              "first_token_ticks": 22055777,
+              "visible_decode_device_bytes": 10923304960,
+              "verification": {
+                "sweeps": 13,
+                "proposed": 2,
+                "accepted": 0
+              }
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "qemu_peak_rss_bytes": 608911360,
+          "cases": [
+            {
+              "decode_ticks": 113582811,
+              "hz": 24000000,
+              "first_token_ticks": 23819588,
+              "visible_decode_device_bytes": 33677743616,
+              "verification": {
+                "sweeps": 37,
+                "proposed": 6,
+                "accepted": 2
+              }
+            },
+            {
+              "decode_ticks": 66463426,
+              "hz": 24000000,
+              "first_token_ticks": 21375668,
+              "visible_decode_device_bytes": 20028855296,
+              "verification": {
+                "sweeps": 23,
+                "proposed": 6,
+                "accepted": 4
+              }
+            },
+            {
+              "decode_ticks": 35266622,
+              "hz": 24000000,
+              "first_token_ticks": 22084497,
+              "visible_decode_device_bytes": 10923304960,
+              "verification": {
+                "sweeps": 13,
+                "proposed": 2,
+                "accepted": 0
+              }
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "qemu_peak_rss_bytes": 608829440,
+          "cases": [
+            {
+              "decode_ticks": 113472315,
+              "hz": 24000000,
+              "first_token_ticks": 24107349,
+              "visible_decode_device_bytes": 33677743616,
+              "verification": {
+                "sweeps": 37,
+                "proposed": 6,
+                "accepted": 2
+              }
+            },
+            {
+              "decode_ticks": 66506892,
+              "hz": 24000000,
+              "first_token_ticks": 21021480,
+              "visible_decode_device_bytes": 20028855296,
+              "verification": {
+                "sweeps": 23,
+                "proposed": 6,
+                "accepted": 4
+              }
+            },
+            {
+              "decode_ticks": 35253908,
+              "hz": 24000000,
+              "first_token_ticks": 22065745,
+              "visible_decode_device_bytes": 10923304960,
+              "verification": {
+                "sweeps": 13,
+                "proposed": 2,
+                "accepted": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mixed": {
+      "prompts": [
+        {
+          "question": "Wiederhole diesen Satz genau so und schreibe sonst nichts: Der grüne Zug fährt heute von Berlin nach Hamburg.",
+          "output": "Der grüne Zug fährt heute von Berlin nach Hamburg.",
+          "stop": "eos",
+          "input_ids": [151644, 872, 198, 54, 22181, 30420, 50435, 13177, 89, 68876, 773, 2030, 5699, 265, 23549, 95243, 59765, 25, 12741, 1081, 2391, 811, 76716, 282, 21519, 3342, 48614, 6538, 19846, 14047, 50462, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [22171, 1081, 2391, 811, 76716, 282, 21519, 3342, 48614, 6538, 19846, 14047, 50462, 13]
+        },
+        {
+          "question": "Was ist die Hauptstadt von Italien? Antworte in einem vollständigen deutschen Satz.",
+          "output": "Die Hauptstadt von Italien ist Rom.",
+          "stop": "eos",
+          "input_ids": [151644, 872, 198, 26034, 5999, 2746, 89931, 44278, 6538, 1084, 55318, 30, 6755, 86, 16568, 304, 17443, 56354, 47635, 6433, 92191, 13177, 89, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [18175, 89931, 44278, 6538, 1084, 55318, 5999, 11774, 13]
+        },
+        {
+          "question": "Schreibe die Zahlen 1 bis 12 in einer Zeile, jeweils durch ein Komma getrennt.",
+          "output": "1,2,3,4,5,6,7,8,9,10,11,12",
+          "stop": "eos",
+          "input_ids": [151644, 872, 198, 30124, 265, 23549, 2746, 1863, 58193, 220, 16, 14840, 220, 16, 17, 304, 17058, 9919, 457, 11, 16868, 68, 8669, 19767, 4368, 26692, 1728, 633, 1440, 406, 13, 151645, 198, 151644, 77091, 198, 151667, 271, 151668, 271],
+          "output_ids": [16, 11, 17, 11, 18, 11, 19, 11, 20, 11, 21, 11, 22, 11, 23, 11, 24, 11, 16, 15, 11, 16, 16, 11, 16, 17]
+        }
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "qemu_peak_rss_bytes": 612581376,
+          "cases": [
+            {
+              "decode_ticks": 13042308,
+              "hz": 24000000,
+              "first_token_ticks": 25117060,
+              "visible_decode_device_bytes": 3656480768,
+              "verification": {
+                "sweeps": 4,
+                "proposed": 10,
+                "accepted": 10
+              }
+            },
+            {
+              "decode_ticks": 13827255,
+              "hz": 24000000,
+              "first_token_ticks": 19799860,
+              "visible_decode_device_bytes": 4551726592,
+              "verification": {
+                "sweeps": 6,
+                "proposed": 9,
+                "accepted": 3
+              }
+            },
+            {
+              "decode_ticks": 28640644,
+              "hz": 24000000,
+              "first_token_ticks": 23779475,
+              "visible_decode_device_bytes": 6371578368,
+              "verification": {
+                "sweeps": 7,
+                "proposed": 23,
+                "accepted": 19
+              }
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "qemu_peak_rss_bytes": 612761600,
+          "cases": [
+            {
+              "decode_ticks": 12911820,
+              "hz": 24000000,
+              "first_token_ticks": 25230976,
+              "visible_decode_device_bytes": 3656480768,
+              "verification": {
+                "sweeps": 4,
+                "proposed": 10,
+                "accepted": 10
+              }
+            },
+            {
+              "decode_ticks": 13879766,
+              "hz": 24000000,
+              "first_token_ticks": 19751638,
+              "visible_decode_device_bytes": 4551726592,
+              "verification": {
+                "sweeps": 6,
+                "proposed": 9,
+                "accepted": 3
+              }
+            },
+            {
+              "decode_ticks": 28675832,
+              "hz": 24000000,
+              "first_token_ticks": 23830679,
+              "visible_decode_device_bytes": 6371578368,
+              "verification": {
+                "sweeps": 7,
+                "proposed": 23,
+                "accepted": 19
+              }
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "qemu_peak_rss_bytes": 611270656,
+          "cases": [
+            {
+              "decode_ticks": 12951294,
+              "hz": 24000000,
+              "first_token_ticks": 25080512,
+              "visible_decode_device_bytes": 3656480768,
+              "verification": {
+                "sweeps": 4,
+                "proposed": 10,
+                "accepted": 10
+              }
+            },
+            {
+              "decode_ticks": 13858693,
+              "hz": 24000000,
+              "first_token_ticks": 19773846,
+              "visible_decode_device_bytes": 4551726592,
+              "verification": {
+                "sweeps": 6,
+                "proposed": 9,
+                "accepted": 3
+              }
+            },
+            {
+              "decode_ticks": 28603652,
+              "hz": 24000000,
+              "first_token_ticks": 23752728,
+              "visible_decode_device_bytes": 6371578368,
+              "verification": {
+                "sweeps": 7,
+                "proposed": 23,
+                "accepted": 19
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
